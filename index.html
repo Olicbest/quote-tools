@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Quote to Video: turn a quote into a vertical short</title>
+  <meta name="description" content="Type a quote and download a 9:16 vertical video with a slow cinematic push-in. Runs entirely in your browser, no upload, no server." />
+  <meta name="theme-color" content="#07080b" />
+  <link rel="preload" href="assets/fonts/PlayfairDisplay-var.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/Inter-var.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/img/bg-1.webp" as="image" type="image/webp" fetchpriority="high" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="assets/css/styles.min.css?v=3" />
+</head>
+<body>
+  <!-- soft ambient light behind everything -->
+  <div class="aura" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a class="brand" href="#top">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>Quote to Video</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#tool">The tool</a>
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- ── Landing ─────────────────────────────────────────────── -->
+    <section class="hero">
+      <p class="eyebrow reveal">9:16 · recorded in your browser</p>
+      <h1 class="reveal" style="--d:.08s">
+        Type a quote.<br />
+        Get a vertical <span class="rotator" data-words="video|reel|short|story">video</span>.
+      </h1>
+      <p class="lede reveal" style="--d:.16s">
+        One text box, ten backgrounds, eight font styles and slow cinematic motion. Everything is drawn on a
+        canvas and recorded with MediaRecorder, so nothing ever leaves your device.
+      </p>
+      <div class="hero-actions reveal" style="--d:.24s">
+        <a class="btn btn-primary" href="#tool">Start creating</a>
+        <a class="btn btn-ghost" href="#features">See features</a>
+        <span class="hero-meta">1080 × 1920 · webm · no upload</span>
+      </div>
+    </section>
+
+    <!-- ── The tool ────────────────────────────────────────────── -->
+    <section class="tool" id="tool">
+      <div class="stage-wrap reveal">
+        <div class="stage">
+          <div class="phone">
+            <canvas id="stage-canvas" width="1080" height="1920" aria-label="Live 9:16 video preview"></canvas>
+            <div class="phone-glare" aria-hidden="true"></div>
+          </div>
+          <p class="stage-caption" id="stage-caption">Live preview · 9:16 · 1080 × 1920</p>
+        </div>
+      </div>
+
+      <div class="panel reveal" style="--d:.1s">
+        <!-- Quote -->
+        <div class="field">
+          <div class="field-head">
+            <label for="quote">Your quote</label>
+            <span class="head-tools"><button type="button" class="mini" id="shuffle" title="Try a different quote">↻ Shuffle</button><span class="counter" id="line-counter">1 of 3 lines</span></span>
+          </div>
+          <textarea id="quote" rows="4" maxlength="240" spellcheck="true">Some days ask more of you
+than you think you have.
+Give them the quiet version of brave.</textarea>
+          <p class="hint">Press Enter to break a line. Up to three lines, each one fades in on its own.</p>
+        </div>
+
+        <!-- Font -->
+        <div class="field">
+          <div class="field-head">
+            <span class="label" id="font-label">Font style</span>
+            <span class="counter" id="font-name">Playfair Display</span>
+          </div>
+          <div class="fonts" id="fonts" role="radiogroup" aria-labelledby="font-label"></div>
+        </div>
+
+        <!-- Background -->
+        <div class="field">
+          <div class="field-head">
+            <span class="label" id="bg-label">Background</span>
+            <span class="counter" id="bg-name">Night Sky</span>
+          </div>
+          <div class="thumbs" id="thumbs" role="radiogroup" aria-labelledby="bg-label"></div>
+        </div>
+
+        <!-- Animation + motion speed -->
+        <div class="field field-split">
+          <div>
+            <div class="field-head"><span class="label" id="anim-label">Text animation</span></div>
+            <div class="segmented" id="anim" role="radiogroup" aria-labelledby="anim-label">
+              <button type="button" role="radio" aria-checked="true" data-value="fade" class="is-on">Fade</button>
+              <button type="button" role="radio" aria-checked="false" data-value="blur">Focus</button>
+              <button type="button" role="radio" aria-checked="false" data-value="word">Words</button>
+            </div>
+          </div>
+          <div>
+            <div class="field-head"><span class="label" id="speed-label">Motion speed</span></div>
+            <div class="segmented" id="speed" role="radiogroup" aria-labelledby="speed-label">
+              <button type="button" role="radio" aria-checked="true" data-value="1" class="is-on">Normal</button>
+              <button type="button" role="radio" aria-checked="false" data-value="0.6">Slow-mo</button>
+              <button type="button" role="radio" aria-checked="false" data-value="0.4">Dreamy</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Camera + position -->
+        <div class="field field-split">
+          <div>
+            <div class="field-head"><span class="label" id="cam-label">Camera</span></div>
+            <div class="segmented" id="camera" role="radiogroup" aria-labelledby="cam-label">
+              <button type="button" role="radio" aria-checked="true" data-value="push" class="is-on">Push in</button>
+              <button type="button" role="radio" aria-checked="false" data-value="pull">Pull out</button>
+              <button type="button" role="radio" aria-checked="false" data-value="drift">Drift</button>
+            </div>
+          </div>
+          <div>
+            <div class="field-head"><span class="label" id="pos-label">Text position</span></div>
+            <div class="segmented" id="pos" role="radiogroup" aria-labelledby="pos-label">
+              <button type="button" role="radio" aria-checked="false" data-value="0.34">Upper</button>
+              <button type="button" role="radio" aria-checked="true" data-value="0.44" class="is-on">Centre</button>
+              <button type="button" role="radio" aria-checked="false" data-value="0.53">Lower</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Length + colour -->
+        <div class="field field-split">
+          <div>
+            <div class="field-head"><span class="label" id="len-label">Length</span></div>
+            <div class="segmented" id="length" role="radiogroup" aria-labelledby="len-label">
+              <button type="button" role="radio" aria-checked="true" data-value="8" class="is-on">8s</button>
+              <button type="button" role="radio" aria-checked="false" data-value="11">11s</button>
+              <button type="button" role="radio" aria-checked="false" data-value="15">15s</button>
+            </div>
+          </div>
+          <div>
+            <div class="field-head"><span class="label" id="ink-label">Text</span></div>
+            <div class="segmented" id="ink" role="radiogroup" aria-labelledby="ink-label">
+              <button type="button" role="radio" aria-checked="true" data-value="light" class="is-on">Light</button>
+              <button type="button" role="radio" aria-checked="false" data-value="dark">Dark</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dust -->
+        <div class="field">
+          <div class="field-head">
+            <span class="label" id="dust-label">Floating light dust</span>
+            <span class="counter">slow bokeh particles</span>
+          </div>
+          <div class="segmented" id="dust" role="radiogroup" aria-labelledby="dust-label">
+            <button type="button" role="radio" aria-checked="true" data-value="on" class="is-on">On</button>
+            <button type="button" role="radio" aria-checked="false" data-value="off">Off</button>
+          </div>
+        </div>
+
+        <!-- Watermark -->
+        <div class="field">
+          <div class="field-head">
+            <label for="handle">Watermark</label>
+            <span class="counter">top right</span>
+          </div>
+          <input id="handle" type="text" value="@Dee Why" maxlength="28" autocomplete="off" />
+        </div>
+
+        <!-- Actions -->
+        <div class="actions">
+          <button type="button" class="btn btn-primary btn-render" id="render" disabled>
+            <span class="btn-dot" aria-hidden="true"></span>
+            <span id="render-label">Preparing…</span>
+          </button>
+          <button type="button" class="btn btn-ghost" id="still" disabled>Save a still (PNG)</button>
+        </div>
+
+        <div class="status" id="status" role="status" aria-live="polite">
+          <div class="progress" hidden id="progress-wrap">
+            <div class="progress-bar"><span id="progress-fill"></span></div>
+            <span class="progress-text" id="progress-text">0%</span>
+          </div>
+          <p class="status-text" id="status-text">Preview loops above. Render when it feels right.</p>
+        </div>
+
+        <div class="result" id="result" hidden>
+          <video id="result-video" muted playsinline loop></video>
+          <div class="result-meta">
+            <p id="result-title">Ready</p>
+            <a class="link" id="download" download="quote-video.webm">Download .webm</a>
+            <button type="button" class="mini" id="share" hidden>Share…</button>
+            <p class="tiny" id="result-note"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ── Features ────────────────────────────────────────────── -->
+    <section class="features" id="features">
+      <p class="eyebrow reveal">Why it feels different</p>
+      <h2 class="reveal" style="--d:.06s">Made for slow, cinematic quotes.</h2>
+      <div class="feature-grid">
+        <article class="feature reveal" style="--d:.08s"><span class="f-ic">Aa</span><h3>Eight font styles</h3><p>Elegant serif, bold caps, script and handwriting. Pick the voice that fits the words.</p></article>
+        <article class="feature reveal" style="--d:.14s"><span class="f-ic">◐</span><h3>Real slow-mo</h3><p>Normal, Slow-mo and Dreamy speeds stretch every fade, word and focus pull.</p></article>
+        <article class="feature reveal" style="--d:.2s"><span class="f-ic">✦</span><h3>Ten backgrounds</h3><p>Six photos plus four animated gradients that drift on their own, with floating light dust.</p></article>
+        <article class="feature reveal" style="--d:.26s"><span class="f-ic">▣</span><h3>Three text animations</h3><p>Soft fade, blur-to-focus, or word by word. Camera can push in, pull out or drift.</p></article>
+        <article class="feature reveal" style="--d:.32s"><span class="f-ic">⚡</span><h3>Loads fast</h3><p>One small photo first, fonts on demand, a lightweight preview and an offline cache.</p></article>
+        <article class="feature reveal" style="--d:.38s"><span class="f-ic">⌂</span><h3>Private by design</h3><p>Everything is drawn and recorded in your browser. Nothing is uploaded, ever.</p></article>
+      </div>
+    </section>
+
+    <!-- ── How it works ────────────────────────────────────────── -->
+    <section class="how" id="how">
+      <p class="eyebrow reveal">How it works</p>
+      <h2 class="reveal" style="--d:.06s">Three quiet steps, nothing uploaded.</h2>
+
+      <ol class="steps">
+        <li class="reveal" style="--d:.1s">
+          <span class="step-num">01</span>
+          <h3>Write or paste</h3>
+          <p>Line breaks become separate beats. A single block of text is balanced into up to three lines automatically.</p>
+        </li>
+        <li class="reveal" style="--d:.18s">
+          <span class="step-num">02</span>
+          <h3>Pick a mood</h3>
+          <p>Six photos ship with the project. The canvas pushes in about six percent across the whole clip, text fades over 1.35s.</p>
+        </li>
+        <li class="reveal" style="--d:.26s">
+          <span class="step-num">03</span>
+          <h3>Record and download</h3>
+          <p>Press render and the canvas is captured at 30fps straight to a webm file. Keep the tab visible while it records.</p>
+        </li>
+      </ol>
+
+      <p class="how-foot reveal" style="--d:.3s">
+        Built with plain HTML, CSS and JavaScript. No frameworks, no CDN, no tracking.
+      </p>
+    </section>
+
+    <section class="faq" id="faq">
+      <p class="eyebrow reveal">Questions</p>
+      <h2 class="reveal" style="--d:.06s">Good to know</h2>
+      <div class="faq-list reveal" style="--d:.1s">
+        <details><summary>Where does my video go?<span aria-hidden="true">+</span></summary><p>Nowhere. It is recorded on your device and you download the file yourself.</p></details>
+        <details><summary>Which format do I get?<span aria-hidden="true">+</span></summary><p>A 1080 × 1920 .webm file at 30fps. On iPhone you may need to convert it to mp4 first.</p></details>
+        <details><summary>What does Slow-mo change?<span aria-hidden="true">+</span></summary><p>It stretches how long each line, word or focus pull takes to appear. The clip length stays the same.</p></details>
+        <details><summary>Does it work offline?<span aria-hidden="true">+</span></summary><p>Yes. After the first visit the tool is cached, so it opens instantly and works without a connection.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Quote to Video · a small tool by <span class="foot-strong">Dee Why</span></p>
+    <p class="tiny">Plain HTML, CSS and JavaScript. No frameworks, no CDN, no tracking.</p>
+
+    <details class="credits">
+      <summary>Photo credits</summary>
+      <ul class="tiny">
+        <li>Night Sky: “Stars and Milky Way at Holma Marina 1” by W.carter, CC0.</li>
+        <li>Misty Pines: “Misty pines – Panorama” by Greg Zaal (via Poly Haven), CC0.</li>
+        <li>Rain Glass: “Raindrops on a window with vibrant bokeh lights” by DP Singh Bhullar, CC BY-SA 4.0.</li>
+        <li>City Lights: “Price Building illuminated at night in Quebec City” by Wilfredo Rodríguez, CC0.</li>
+        <li>Dusk Water: “Sunset sky water”, CC0.</li>
+        <li>Quiet Dusk: “Fiery Sunset with Storm Clouds 02” by The open draft, CC BY-SA 4.0.</li>
+      </ul>
+      <p class="tiny">These are cropped, darkened and desaturated versions of the originals. Full source links are in the README.</p>
+    </details>
+  </footer>
+
+  <script src="assets/js/app.min.js?v=3"></script>
+</body>
+</html>
