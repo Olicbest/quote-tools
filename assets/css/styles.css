@@ -515,6 +515,7 @@ input[type="text"]:focus {
 .status-text.is-good { color: var(--gold); }
 
 /* result card */
+[hidden] { display: none !important; }
 .result {
   display: grid;
   grid-template-columns: 84px minmax(0, 1fr);

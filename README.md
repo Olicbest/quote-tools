@@ -8,7 +8,7 @@ Built as a portfolio piece by Dee Why.
 
 ## What it does
 
-- Type or paste a quote. Line breaks become separate beats, up to three lines.
+- Type or paste a quote. Line breaks become separate beats, up to ten lines.
 - Pick one of six bundled backgrounds.
 - Choose 8s, 11s or 15s, and light or dark text.
 - Set the watermark handle (defaults to `@Dee Why`, top right).
@@ -107,9 +107,10 @@ darkening overlay.
 
 ## Editing the code
 
-Edit `assets/js/app.js` and `assets/css/styles.css`, then rebuild the minified files:
+Edit `assets/js/app.js` and `assets/css/styles.css`. The page loads these files directly.
+If you need minified copies, rebuild them with:
 
     npx esbuild assets/js/app.js --minify --target=es2018 --outfile=assets/js/app.min.js
     npx esbuild assets/css/styles.css --minify --outfile=assets/css/styles.min.css
 
-After changing assets, bump the `?v=3` in `index.html` and `V` in `sw.js` so visitors get the new files.
+After changing assets, bump the version queries in `index.html` and `sw.js`, and the `V` cache version in `sw.js`.

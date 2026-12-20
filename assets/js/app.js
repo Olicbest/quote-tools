@@ -26,6 +26,7 @@
 
   var CANVAS_W = 1080;
   var CANVAS_H = 1920;
+  var MAX_LINES = 10;
 
   // Generous safe margins. The bottom 20% (384px) is deliberately left empty:
   // that is where TikTok draws its buttons and caption.
@@ -131,6 +132,7 @@
     recorder: null,
     chunks: [],
     resultUrl: null,
+    stillUrl: null,
     rafId: 0
   };
 
@@ -152,6 +154,7 @@
     render: document.getElementById('render'),
     renderLabel: document.getElementById('render-label'),
     still: document.getElementById('still'),
+    stillDownload: document.getElementById('still-download'),
     statusText: document.getElementById('status-text'),
     progressWrap: document.getElementById('progress-wrap'),
     progressFill: document.getElementById('progress-fill'),
@@ -204,7 +207,7 @@
   }
 
   /* ---------------------------------------------------------------------------
-     Splitting the quote into up to three lines
+     Splitting the quote into up to ten lines
      ------------------------------------------------------------------------ */
 
   /**
@@ -237,7 +240,7 @@
   }
 
   /**
-   * Turn whatever is in the textarea into 1-3 lines.
+   * Turn whatever is in the textarea into up to MAX_LINES lines.
    * Hand-typed line breaks win. A single paragraph is balanced automatically.
    */
   function splitQuote(raw) {
@@ -245,17 +248,17 @@
     if (!cleaned) return ['Your words here'];
 
     var typed = cleaned.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
-    if (typed.length >= 2) return typed.slice(0, 3);
+    if (typed.length >= 2) return typed.slice(0, MAX_LINES);
 
     var words = typed[0].split(/\s+/);
     if (words.length < 4) return [typed[0]];
 
-    for (var n = 1; n <= 3; n++) {
+    for (var n = 1; n <= MAX_LINES; n++) {
       var lines = balancedWrap(words, n);
       var widest = lines.reduce(function (max, line) {
         return Math.max(max, measureText(line, 96 * curFont().sc));
       }, 0);
-      if (widest <= MAX_TEXT_W || n === 3) return lines;
+      if (widest <= MAX_TEXT_W || n === MAX_LINES) return lines;
     }
     return [typed[0]];
   }
@@ -276,6 +279,10 @@
       if (widest <= MAX_TEXT_W && blockH <= SAFE_BOTTOM - SAFE_TOP - 120) break;
       size -= 4;
     }
+    var widestAtSize = lines.reduce(function (max, line) {
+      return Math.max(max, measureText(line, size));
+    }, 0);
+    if (widestAtSize > MAX_TEXT_W) size *= MAX_TEXT_W / widestAtSize;
     return size;
   }
 
@@ -332,7 +339,7 @@
     var font = quoteFont(size);
     var pad = 64; // room for the shadow blur
     var blockHeight = lineHeight * lines.length;
-    var blockTop = state.posY * CANVAS_H - blockHeight / 2;
+    var blockTop = clamp(state.posY * CANVAS_H - blockHeight / 2, SAFE_TOP, SAFE_BOTTOM - blockHeight);
 
     var cache = { lines: [], size: size, lineHeight: lineHeight, count: lines.length };
 
@@ -528,8 +535,10 @@
     var wGap = 0.24 / sp;
     var wFade = 0.95 / sp;
     var wordMode = state.anim === 'word';
-    var lastWords = wordMode && c.lines[n - 1].words ? c.lines[n - 1].words.length - 1 : 0;
-    var need = FADE_START + (n - 1) * stag + (wordMode ? lastWords * wGap + wFade : fade);
+    var end = c.lines.reduce(function (max, line, i) {
+      return Math.max(max, i * stag + (wordMode && line.words ? (line.words.length - 1) * wGap + wFade : fade));
+    }, 0);
+    var need = FADE_START + end;
     var k = Math.min(1, (duration * 0.86 - FADE_START) / (need - FADE_START));
     fade *= k; stag *= k; wGap *= k; wFade *= k;
 
@@ -663,7 +672,8 @@
     var candidates = [
       'video/webm;codecs=vp9',
       'video/webm;codecs=vp8',
-      'video/webm'
+      'video/webm',
+      'video/mp4'
     ];
     for (var i = 0; i < candidates.length; i++) {
       try {
@@ -703,11 +713,13 @@
     updateProgress(0);
     document.body.classList.add('is-recording');
     el.render.disabled = true;
+    el.still.disabled = true;
     el.renderLabel.textContent = 'Recording…';
     setStatus('Recording ' + state.duration + 's at 30fps. Keep this tab visible until it finishes.');
 
     var stream;
     try {
+      drawFrame(0, state.duration);
       stream = canvas.captureStream(30);
     } catch (e) {
       failRecording('Could not start capture: ' + e.message);
@@ -726,6 +738,7 @@
       try {
         recorder = new MediaRecorder(stream);
       } catch (e2) {
+        stream.getTracks().forEach(function (track) { track.stop(); });
         failRecording('MediaRecorder refused to start: ' + e2.message);
         return;
       }
@@ -773,8 +786,10 @@
   function finalizeRecording(stream) {
     document.body.classList.remove('is-recording');
     state.rendering = false;
+    el.progressWrap.hidden = true;
     setRes(false);
     el.render.disabled = false;
+    el.still.disabled = false;
     el.renderLabel.textContent = 'Render video';
 
     if (stream && stream.getTracks) {
@@ -797,16 +812,16 @@
     state.resultUrl = URL.createObjectURL(blob);
 
     var mb = (blob.size / (1024 * 1024)).toFixed(2);
-    var filename = 'quote-video-' + state.duration + 's.webm';
+    var ext = type.indexOf('mp4') !== -1 ? 'mp4' : 'webm';
+    var filename = 'quote-video-' + state.duration + 's.' + ext;
 
     el.result.hidden = false;
     el.resultVideo.src = state.resultUrl;
     el.resultTitle.textContent = 'Your video · ' + mb + ' MB · ' + state.duration + 's';
     el.download.href = state.resultUrl;
     el.download.download = filename;
-    el.resultNote.textContent =
-      'webm (VP9/VP8) with no audio track. TikTok and Instagram accept webm from desktop browsers; on iOS you may need to convert first: ffmpeg -i ' +
-      filename + ' -c:v libx264 -pix_fmt yuv420p out.mp4';
+    el.download.textContent = 'Download .' + ext;
+    el.resultNote.textContent = ext.toUpperCase() + ' · 1080 × 1920 · no audio track.';
 
     setStatus('Done. Check the preview above, then download.', 'good');
     prepareShare(blob, filename);
@@ -816,11 +831,13 @@
   function failRecording(message) {
     document.body.classList.remove('is-recording');
     state.rendering = false;
+    if (state.stream) state.stream.getTracks().forEach(function (track) { track.stop(); });
     setRes(false);
     state.mode = 'idle';
     cancelAnimationFrame(state.rafId);
     el.progressWrap.hidden = true;
     el.render.disabled = false;
+    el.still.disabled = false;
     el.renderLabel.textContent = 'Render video';
     setStatus(message, 'error');
     resumePreview();
@@ -837,28 +854,31 @@
      ------------------------------------------------------------------------ */
 
   function saveStill() {
+    if (state.rendering || !state.ready) return;
     // draw the fully revealed frame at full size, so the PNG never catches a half-faded line
     var wasMode = state.mode;
     cancelAnimationFrame(state.rafId);
     setRes(true);
     drawFrame(state.duration, state.duration);
 
+    el.render.disabled = true;
+    el.still.disabled = true;
     canvas.toBlob(function (blob) {
       setRes(false);
+      el.render.disabled = false;
+      el.still.disabled = false;
       if (!blob) {
         setStatus('Could not export a still from this canvas.', 'error');
         if (wasMode === 'preview') resumePreview();
         return;
       }
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = 'quote-still-' + state.duration + 's.png';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-      setStatus('Still frame saved as a PNG.', 'good');
+      if (state.stillUrl) URL.revokeObjectURL(state.stillUrl);
+      state.stillUrl = URL.createObjectURL(blob);
+      el.stillDownload.href = state.stillUrl;
+      el.stillDownload.download = 'quote-still-' + state.duration + 's.png';
+      el.stillDownload.hidden = false;
+      el.stillDownload.click();
+      setStatus('PNG ready. Use Download PNG if the download did not start.', 'good');
       if (wasMode === 'preview') resumePreview();
     }, 'image/png');
   }
@@ -1018,18 +1038,6 @@
     el.stageCaption.textContent = 'Live preview · 9:16 · ' + state.duration + 's clip';
   }
 
-  function selectBackground(index) {
-    state.bgIndex = index;
-    state.image = state.images[index] || null;
-    el.bgName.textContent = BACKGROUNDS[index].name;
-
-    Array.prototype.forEach.call(el.thumbs.children, function (child, i) {
-      child.setAttribute('aria-checked', i === index ? 'true' : 'false');
-    });
-
-    if (state.mode !== 'render') resumePreview();
-  }
-
   function setSegmented(group, valueAttribute, value) {
     Array.prototype.forEach.call(group.children, function (button) {
       var isOn = button.getAttribute(valueAttribute) === String(value);
@@ -1041,10 +1049,10 @@
   function updateLineCounter() {
     var lines = splitQuote(state.quote);
     var typed = (state.quote || '').split('\n').filter(function (l) { return l.trim(); }).length;
-    if (typed > 3) {
-      el.lineCounter.textContent = '3 of 3 · extra lines ignored';
+    if (typed > MAX_LINES) {
+      el.lineCounter.textContent = MAX_LINES + ' of ' + MAX_LINES + ' · extra lines ignored';
     } else {
-      el.lineCounter.textContent = lines.length + ' of 3 line' + (lines.length === 1 ? '' : 's');
+      el.lineCounter.textContent = lines.length + ' of ' + MAX_LINES + ' line' + (lines.length === 1 ? '' : 's');
     }
   }
 

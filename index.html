@@ -11,7 +11,7 @@
   <link rel="preload" href="assets/img/bg-1.webp" as="image" type="image/webp" fetchpriority="high" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="assets/css/styles.min.css?v=3" />
+  <link rel="stylesheet" href="assets/css/styles.css?v=4" />
 </head>
 <body>
   <!-- soft ambient light behind everything -->
@@ -66,12 +66,12 @@
         <div class="field">
           <div class="field-head">
             <label for="quote">Your quote</label>
-            <span class="head-tools"><button type="button" class="mini" id="shuffle" title="Try a different quote">↻ Shuffle</button><span class="counter" id="line-counter">1 of 3 lines</span></span>
+            <span class="head-tools"><button type="button" class="mini" id="shuffle" title="Try a different quote">↻ Shuffle</button><span class="counter" id="line-counter">1 of 10 lines</span></span>
           </div>
-          <textarea id="quote" rows="4" maxlength="240" spellcheck="true">Some days ask more of you
+          <textarea id="quote" rows="6" maxlength="1000" spellcheck="true">Some days ask more of you
 than you think you have.
 Give them the quiet version of brave.</textarea>
-          <p class="hint">Press Enter to break a line. Up to three lines, each one fades in on its own.</p>
+          <p class="hint">Press Enter to break a line. Up to 10 lines, each one fades in on its own.</p>
         </div>
 
         <!-- Font -->
@@ -179,6 +179,7 @@ Give them the quiet version of brave.</textarea>
             <span id="render-label">Preparing…</span>
           </button>
           <button type="button" class="btn btn-ghost" id="still" disabled>Save a still (PNG)</button>
+          <a class="link" id="still-download" download="quote-still.png" hidden>Download PNG</a>
         </div>
 
         <div class="status" id="status" role="status" aria-live="polite">
@@ -225,7 +226,7 @@ Give them the quiet version of brave.</textarea>
         <li class="reveal" style="--d:.1s">
           <span class="step-num">01</span>
           <h3>Write or paste</h3>
-          <p>Line breaks become separate beats. A single block of text is balanced into up to three lines automatically.</p>
+          <p>Line breaks become separate beats. A single block of text is balanced into up to 10 lines automatically.</p>
         </li>
         <li class="reveal" style="--d:.18s">
           <span class="step-num">02</span>
@@ -274,6 +275,6 @@ Give them the quiet version of brave.</textarea>
     </details>
   </footer>
 
-  <script src="assets/js/app.min.js?v=3"></script>
+  <script src="assets/js/app.js?v=4"></script>
 </body>
 </html>
